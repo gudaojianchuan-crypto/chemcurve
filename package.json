@@ -1,0 +1,23 @@
+{
+  "name": "chemcurve",
+  "version": "1.0.0",
+  "description": "Lightweight analytical chemistry calibration curve fitting, residual diagnostics, and unknown sample quantification web tool for UV-Vis, HPLC, and GC.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "npx --yes serve -l 4173 ."
+  },
+  "keywords": [
+    "analytical-chemistry",
+    "calibration-curve",
+    "uv-vis",
+    "hplc",
+    "gc",
+    "linear-regression",
+    "polynomial-regression",
+    "lod-loq",
+    "rsd"
+  ],
+  "author": "gudaojianchuan-crypto",
+  "license": "MIT"
+}

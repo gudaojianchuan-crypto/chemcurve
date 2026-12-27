@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChemCurve — 分析化学标准曲线与定量分析工作站</title>
+  <meta
+    name="description"
+    content="面向 UV-Vis / HPLC / GC 研发与分析检测的纯前端标准曲线拟合（OLS/WLS）、95% 置信带、残差诊断、LOD/LOQ 参考估算与多样品未知反算工具。"
+  />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M6 17L19 6" />
+            <circle cx="8" cy="15.5" r="1.4" fill="currentColor" />
+            <circle cx="13" cy="11" r="1.4" fill="currentColor" />
+            <circle cx="17.5" cy="7.2" r="1.4" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">ChemCurve</h1>
+            <span class="brand-ver">v2.0</span>
+          </div>
+          <p class="brand-subtitle" data-i18n="subtitle">UV-Vis · HPLC · GC 标准曲线拟合与定量分析工作站</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-preset" id="btn-preset-uvvis" data-i18n="presetUvvis">示例 1：UV-Vis 测铁</button>
+        <button type="button" class="btn btn-preset" id="btn-preset-hplc" data-i18n="presetHplc">示例 2：HPLC 咖啡因</button>
+        <span class="action-divider" aria-hidden="true"></span>
+        <button type="button" class="btn" id="btn-export-csv" data-i18n="exportCsv">导出 CSV</button>
+        <button type="button" class="btn" id="btn-export-md" data-i18n="exportMd">导出 Markdown</button>
+        <span class="action-divider" aria-hidden="true"></span>
+        <div class="segmented" role="group" aria-label="Language Switch">
+          <button type="button" class="segmented-btn active" id="lang-zh" data-lang="zh">中</button>
+          <button type="button" class="segmented-btn" id="lang-en" data-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Analytical Model & Method Ribbon -->
+    <div class="control-ribbon">
+      <div class="ribbon-inner">
+        <div class="ribbon-group">
+          <div class="ribbon-item">
+            <span class="ribbon-label" data-i18n="lblModel">模型</span>
+            <div class="segmented" role="group" aria-label="回归模型">
+              <button type="button" class="segmented-btn active" id="model-linear" data-i18n="modelLinear">一次线性</button>
+              <button type="button" class="segmented-btn" id="model-quadratic" data-i18n="modelQuadratic">二次多项式</button>
+            </div>
+          </div>
+
+          <div class="ribbon-item">
+            <span class="ribbon-label" data-i18n="lblWeight">权重</span>
+            <div class="segmented" role="group" aria-label="加权方式">
+              <button type="button" class="segmented-btn active" id="weight-none" data-i18n="weightNone" title="普通最小二乘法 (OLS)">无加权</button>
+              <button type="button" class="segmented-btn" id="weight-1x" title="加权最小二乘法 1/x">1/x</button>
+              <button type="button" class="segmented-btn" id="weight-1x2" title="加权最小二乘法 1/x²">1/x²</button>
+            </div>
+          </div>
+
+          <label class="check-label" title="Force regression curve through (0, 0)">
+            <input type="checkbox" class="checkbox" id="toggle-force-origin" />
+            <span data-i18n="forceOrigin">强制过原点</span>
+          </label>
+        </div>
+
+        <div class="ribbon-group">
+          <span class="method-pill" id="method-pill-display" title="当前分析方法"></span>
+          <button type="button" class="btn btn-sm" id="btn-toggle-settings">坐标轴与方法 ▾</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Axis & Method Drawer -->
+      <div class="settings-drawer hidden" id="settings-drawer">
+        <div class="settings-drawer-inner">
+          <div class="form-field">
+            <label class="form-label" for="input-method" data-i18n="lblMethodTitle">分析方法 / 图表标题</label>
+            <input id="input-method" class="input" type="text" placeholder="例如：UV-Vis 510 nm 测铁标准曲线" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="input-x-label" data-i18n="lblXName">横轴名称 (X)</label>
+            <input id="input-x-label" class="input" type="text" placeholder="浓度" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="input-x-unit" data-i18n="lblXUnit">横轴单位</label>
+            <input id="input-x-unit" class="input input-mono" type="text" placeholder="mg/L" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="input-y-label" data-i18n="lblYName">纵轴名称 (Y)</label>
+            <input id="input-y-label" class="input" type="text" placeholder="吸光度" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="input-y-unit" data-i18n="lblYUnit">纵轴单位</label>
+            <input id="input-y-unit" class="input input-mono" type="text" placeholder="Abs" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Calibration Data & Multi-Sample Unknowns -->
+    <div class="col-left">
+      <!-- Calibration Standards Table -->
+      <section class="panel" aria-label="标准溶液数据录入">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span data-i18n="panelCalData">标准曲线数据</span>
+            <span class="panel-tag" id="points-count-tag">0 点</span>
+          </h2>
+          <div class="toolbar">
+            <button type="button" class="btn btn-xs" id="btn-add-row" data-i18n="btnAddRow">+ 添加行</button>
+            <button type="button" class="btn btn-xs" id="btn-toggle-paste" data-i18n="btnPaste">粘贴数据</button>
+            <button type="button" class="btn btn-xs" id="btn-upload-csv" data-i18n="btnUploadCsv">上传 CSV</button>
+            <button type="button" class="btn btn-xs btn-ghost btn-danger-text" id="btn-clear-points" data-i18n="btnClear">清空</button>
+            <input type="file" id="file-csv-input" accept=".csv,.tsv,.txt" hidden />
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="paste-drawer hidden" id="paste-drawer">
+            <p class="paste-hint" data-i18n="pasteHint">
+              支持直接从 Excel / WPS 复制两列数据（浓度、信号值），或粘贴 CSV / 空格分隔文本，首行表头将自动跳过：
+            </p>
+            <textarea
+              id="paste-textarea"
+              class="textarea"
+              placeholder="0.0&#9;0.003&#10;1.0&#9;0.197&#10;2.0&#9;0.398"
+            ></textarea>
+            <div class="paste-actions">
+              <button type="button" class="btn btn-xs" id="btn-cancel-paste" data-i18n="btnCancel">取消</button>
+              <button type="button" class="btn btn-xs btn-primary" id="btn-apply-paste" data-i18n="btnApplyPaste">解析并导入</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="calibration-table">
+              <thead>
+                <tr>
+                  <th class="center" style="width: 42px;" data-i18n="thFit">拟合</th>
+                  <th class="center" style="width: 30px;">#</th>
+                  <th class="num" id="th-x-col">浓度 (X)</th>
+                  <th class="num" id="th-y-col">信号值 (Y)</th>
+                  <th class="center" style="width: 32px;"></th>
+                </tr>
+              </thead>
+              <tbody id="calibration-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Multi-Sample Unknown Quantification -->
+      <section class="panel" aria-label="未知样品反算">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span data-i18n="panelUnknown">未知样品反算</span>
+            <span class="panel-tag" id="samples-count-tag">1 组</span>
+          </h2>
+          <div class="toolbar">
+            <button type="button" class="btn btn-xs" id="btn-add-sample-group" data-i18n="btnAddSample">+ 新增样品</button>
+            <button type="button" class="btn btn-xs" id="btn-add-replicate" data-i18n="btnAddReplicate">+ 平行样</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="sample-tabs" id="sample-tabs" role="tablist" aria-label="待测样品列表"></div>
+
+          <div class="form-grid" style="margin-bottom: 10px;">
+            <div class="form-field">
+              <label class="form-label" for="input-sample-name" data-i18n="lblSampleName">当前样品名称</label>
+              <input id="input-sample-name" class="input" type="text" placeholder="如：待测水样 #01" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="input-dilution" data-i18n="lblDilution">稀释倍数 (DF)</label>
+              <input id="input-dilution" class="input input-mono" type="number" min="0.0001" step="any" value="1" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="center" style="width: 38px;" data-i18n="thRep">平行</th>
+                  <th class="num" id="th-sample-y">信号</th>
+                  <th class="num" id="th-sample-c">测定</th>
+                  <th class="num" id="th-sample-orig">原始</th>
+                  <th class="center" style="width: 30px;"></th>
+                </tr>
+              </thead>
+              <tbody id="sample-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="sample-alert" class="alert-banner hidden"></div>
+
+          <div class="sample-summary" aria-label="当前样品统计汇总">
+            <div>
+              <div class="summary-item-label" data-i18n="statOrigMean">原始浓度均值 (Mean)</div>
+              <div class="summary-item-val highlight" id="stat-sample-orig-mean">—</div>
+            </div>
+            <div>
+              <div class="summary-item-label" data-i18n="statRsd">相对标准偏差 (RSD%)</div>
+              <div class="summary-item-val" id="stat-sample-rsd">—</div>
+            </div>
+            <div>
+              <div class="summary-item-label" data-i18n="statSd">标准偏差 (SD, n−1)</div>
+              <div class="summary-item-val" id="stat-sample-sd">—</div>
+            </div>
+            <div>
+              <div class="summary-item-label" data-i18n="statMeasMean">稀释前均值 (Measured)</div>
+              <div class="summary-item-val" id="stat-sample-meas-mean">—</div>
+            </div>
+          </div>
+
+          <div class="multi-summary-box hidden" id="multi-summary-box">
+            <h3 class="multi-summary-title" data-i18n="multiSummaryTitle">全部样品汇总对比</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="thSampleCol">样品</th>
+                    <th class="center">DF</th>
+                    <th class="num" data-i18n="thOrigMeanCol">原始均值</th>
+                    <th class="num">SD</th>
+                    <th class="num">RSD%</th>
+                  </tr>
+                </thead>
+                <tbody id="multi-summary-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: KPI Strip, Interactive Chart, Residuals Diagnostics -->
+    <div class="col-right">
+      <!-- Regression KPI Strip -->
+      <section class="panel panel-accent" aria-label="回归统计指标">
+        <div class="panel-header">
+          <h2 class="panel-title" data-i18n="panelKpi">回归参数与方法学参考</h2>
+          <div class="toolbar">
+            <span class="panel-tag" id="fit-status-tag">已拟合</span>
+            <button type="button" class="btn btn-xs" id="btn-copy-summary" data-i18n="btnCopySummary">复制方程摘要</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-cell span-2">
+            <div class="kpi-label"><span data-i18n="kpiEq">回归方程</span><span id="kpi-model-badge">OLS · 一次线性</span></div>
+            <div class="kpi-value kpi-eq" id="kpi-equation">—</div>
+            <div class="kpi-sub" id="kpi-coeff-detail">—</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label" data-i18n="kpiR2">决定系数 R²</div>
+            <div class="kpi-value" id="kpi-r2">—</div>
+            <div class="kpi-sub" id="kpi-r">—</div>
+          </div>
+          <div class="kpi-cell no-right">
+            <div class="kpi-label" data-i18n="kpiSyx">残差标准差 s(y/x)</div>
+            <div class="kpi-value" id="kpi-syx">—</div>
+            <div class="kpi-sub" id="kpi-df">—</div>
+          </div>
+          <div class="kpi-cell span-2">
+            <div class="kpi-label" data-i18n="kpiLod">检出限参考 LOD (ICH Q2(R1))</div>
+            <div class="kpi-value" id="kpi-lod">—</div>
+            <div class="kpi-sub" data-i18n="kpiLodSub">3.3 × s(y/x) / S（基于标准曲线残差标准差估算）</div>
+          </div>
+          <div class="kpi-cell span-2 no-right">
+            <div class="kpi-label" data-i18n="kpiLoq">定量限参考 LOQ (ICH Q2(R1))</div>
+            <div class="kpi-value" id="kpi-loq">—</div>
+            <div class="kpi-sub" data-i18n="kpiLoqSub">10 × s(y/x) / S（基于标准曲线残差标准差估算）</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Scientific Chart -->
+      <section class="panel panel-accent" aria-label="标准曲线与残差图">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span data-i18n="panelChart">标准曲线与残差分布图</span>
+            <span class="panel-tag" data-i18n="chartHintTag">点击散点可剔除/恢复</span>
+          </h2>
+          <div class="toolbar">
+            <label class="check-label">
+              <input type="checkbox" class="checkbox" id="toggle-show-ci95" checked />
+              <span data-i18n="toggleCI95">95% 置信带</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" class="checkbox" id="toggle-show-unknown" checked />
+              <span data-i18n="toggleUnknown">待测样均值</span>
+            </label>
+            <button type="button" class="btn btn-xs btn-primary" id="btn-export-png" data-i18n="btnExportPng">导出 PNG (3×)</button>
+            <button type="button" class="btn btn-xs" id="btn-export-svg" data-i18n="btnExportSvg">导出 SVG</button>
+          </div>
+        </div>
+        <div class="chart-stage" id="chart-stage">
+          <div id="chart-container"></div>
+          <div class="chart-tooltip" id="chart-tooltip" role="tooltip"></div>
+        </div>
+      </section>
+
+      <!-- Residuals Diagnostics Table -->
+      <section class="panel" aria-label="残差诊断明细表">
+        <div class="panel-header">
+          <h2 class="panel-title" data-i18n="panelResiduals">残差诊断表</h2>
+          <span class="panel-tag" id="residuals-hint-tag">勾选/取消勾选可实时剔除离群点</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="center" style="width: 44px;" data-i18n="thFit">拟合</th>
+                <th class="center" style="width: 34px;">#</th>
+                <th class="num" id="res-th-x">浓度 (X)</th>
+                <th class="num" id="res-th-y">实测 Y</th>
+                <th class="num" data-i18n="thYPred">拟合值 Ŷ</th>
+                <th class="num" data-i18n="thRes">残差 (Y − Ŷ)</th>
+                <th class="num" data-i18n="thRelRes">相对残差 (%)</th>
+                <th class="center" data-i18n="thDiag">诊断</th>
+              </tr>
+            </thead>
+            <tbody id="residuals-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <span data-i18n="footerLeft">ChemCurve · 纯前端本地计算，实验数据不上传服务器</span>
+    <span>
+      <span data-i18n="footerLicense">开源协议：MIT License ·</span>
+      <a href="https://github.com/gudaojianchuan-crypto/chemcurve" target="_blank" rel="noopener noreferrer" data-i18n="footerRepo">GitHub 仓库</a>
+    </span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
